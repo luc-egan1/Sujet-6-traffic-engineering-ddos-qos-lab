@@ -98,7 +98,7 @@ def main():
     p.add_argument('--kind', choices=['none', 'attack', 'flash'], default='attack')
     p.add_argument('--generator', choices=['hping3', 'iperf3'], default='hping3')
     p.add_argument('--hping-interval', default='u1000')
-    p.add_argument('--load-rate', default='20M')
+    p.add_argument('--load-rate', default='12M')
     p.add_argument('--load-size', type=int, default=1400)
     p.add_argument('--duration', type=int, default=180)
     p.add_argument('--start', type=int, default=30)
@@ -120,14 +120,12 @@ def main():
         p.error('Choisir un nouveau repertoire pour ne pas remplacer un essai')
     if args.mode == 'ml' and not args.model:
         p.error('--model requis en mode ml')
-    if args.kind == 'attack' and args.generator == 'iperf3':
-        p.error('S1/S3/S4 utilisent hping3 à débit borné ; iperf3 reste la charge bénigne S5')
     if args.kind == 'flash' and args.generator != 'iperf3':
         p.error('Le pic bénin S5 utilise iperf3')
-    if args.kind == 'attack':
+    if args.kind == 'attack' and args.generator == 'hping3':
         interval = re.fullmatch(r'u([0-9]+)', args.hping_interval)
         if interval is None or int(interval.group(1)) < 1000:
-            p.error('--hping-interval doit être u1000 ou plus lent (plafond 1000 paquets/s)')
+            p.error('--hping-interval doit être u1000 ou plus lent pour le générateur hping3')
     if args.recovery_stable_intervals < 1:
         p.error('--recovery-stable-intervals doit être supérieur à zéro')
 
@@ -239,8 +237,8 @@ def main():
                         hping = h2.cmd('command -v hping3').strip()
                         if not hping:
                             raise RuntimeError('hping3 absent dans la VM ; installer le paquet hping3')
-                        # Cadence bornée par --hping-interval (>= 1 ms) et durée par --active.
-                        # Pas de --flood : la charge reste mesurable et sûre dans le lab.
+                        # Cadence configurée par --hping-interval et durée par --active.
+                        # Pas de --flood : la charge reste bornée dans le lab.
                         load = spawn(h2, 'load_hping3.log', ['hping3', '--udp', '-p',
                                       str(load_port), '-d', str(args.load_size), '-i',
                                       args.hping_interval,

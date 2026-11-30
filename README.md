@@ -35,17 +35,25 @@ Le premier test doit afficher trois hôtes et `pingall` doit avoir 0 % de perte.
 
 Les fenêtres locales ont une définition différente des statistiques complètes CIC-DDoS2019. Pour éviter une fausse correspondance, entraîner le modèle utilisé dans la maquette sur des sessions locales séparées ; garder les captures destinées aux scénarios S0–S5 comme test final.
 
-Créer au moins six sessions d'apprentissage indépendantes (quatre avec surcharge hping3 et deux avec pic bénin), une session par commande et un dossier distinct par session. Chaque exécution fournit aussi une période inactive. `run_lab.py` écrit les caractéristiques et labels dans `windows.csv`.
+Créer au moins huit sessions d'apprentissage indépendantes (quatre avec surcharge UDP iperf3 à 12 Mbit/s et quatre avec pic bénin iperf3 à 8 Mbit/s), une session par commande et un dossier distinct par session. Il faut les deux classes dans le train, la validation et le test séparés par session. Chaque exécution fournit aussi une période inactive. `run_lab.py` écrit les caractéristiques et labels dans `windows.csv`.
 
 ```bash
-sudo .venv-lab/bin/python run_lab.py --mode none --kind attack --generator hping3 \
+sudo .venv-lab/bin/python run_lab.py --mode none --kind attack --generator iperf3 --load-rate 12M \
   --out results/train/attaque_01
-sudo .venv-lab/bin/python run_lab.py --mode none --kind attack --generator hping3 \
+sudo .venv-lab/bin/python run_lab.py --mode none --kind attack --generator iperf3 --load-rate 12M \
   --out results/train/attaque_02
-sudo .venv-lab/bin/python run_lab.py --mode none --kind flash --generator iperf3 \
+sudo .venv-lab/bin/python run_lab.py --mode none --kind attack --generator iperf3 --load-rate 12M \
+  --out results/train/attaque_03
+sudo .venv-lab/bin/python run_lab.py --mode none --kind attack --generator iperf3 --load-rate 12M \
+  --out results/train/attaque_04
+sudo .venv-lab/bin/python run_lab.py --mode none --kind flash --generator iperf3 --load-rate 8M \
   --out results/train/pic_benin_01
-sudo .venv-lab/bin/python run_lab.py --mode none --kind flash --generator iperf3 \
+sudo .venv-lab/bin/python run_lab.py --mode none --kind flash --generator iperf3 --load-rate 8M \
   --out results/train/pic_benin_02
+sudo .venv-lab/bin/python run_lab.py --mode none --kind flash --generator iperf3 --load-rate 8M \
+  --out results/train/pic_benin_03
+sudo .venv-lab/bin/python run_lab.py --mode none --kind flash --generator iperf3 --load-rate 8M \
+  --out results/train/pic_benin_04
 ./.venv-lab/bin/python train_windows.py --runs results/train \
   --out models/traffic_windows.joblib --max-fpr 0.01
 ```
@@ -64,13 +72,13 @@ sudo .venv-lab/bin/python run_scenarios.py --model models/traffic_windows.joblib
 | Scénario | Trafic | Protection |
 |---|---|---|
 | S0 | VoIP seule, sans surcharge | Aucune action dynamique |
-| S1 | VoIP + surcharge UDP hping3 | Goulot seulement |
+| S1 | VoIP + surcharge UDP iperf3 à 12 Mbit/s | Goulot seulement |
 | S2 | Même demande | Classe voix prioritaire statique |
 | S3 | Même demande | QoS statique + seuil de débit |
 | S4 | Même demande | QoS statique + Random Forest |
 | S5 | Pic bénin iperf3 | Deux essais : seuil puis IA, pour compter les faux positifs et la perte légitime |
 
-Dans la maquette, `hping3` envoie des datagrammes UDP de 1400 octets vers `10.0.0.3:5203`, avec cadence par défaut plafonnée à 1 paquet/ms (environ 11,4 Mbit/s IP) et durée bornée (90 s). Ce générateur est utilisé uniquement depuis le namespace `h2` vers l'adresse privée Mininet `h3`. Le mode `--flood` n'est volontairement pas utilisé : il supprime la limite de cadence et rend la charge moins reproductible. `iperf3` fournit le pic bénin S5 sur un port distinct.
+Les scénarios volumétriques S1–S4 utilisent `iperf3` en UDP, à 12 Mbit/s pendant 90 s par défaut, au-dessus du goulot de 10 Mbit/s. Le pic bénin S5 est réglé à 8 Mbit/s. Ces flux sont générés uniquement depuis le namespace Mininet `h2` vers `h3`, sur le réseau privé du laboratoire. `hping3` reste disponible pour des essais complémentaires de paquets ; la capture de S1 a mesuré environ 1,02 Mbit/s avec sa cadence actuelle, insuffisant pour saturer le goulot. Le mode non borné `--flood` reste désactivé.
 
 ## Journaux et délais de réaction
 

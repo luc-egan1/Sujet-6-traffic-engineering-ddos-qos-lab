@@ -21,8 +21,10 @@ def main():
     parser.add_argument("--active", type=int, default=90)
     parser.add_argument("--repetitions", type=int, default=1,
                         help="nombre de répétitions indépendantes, ex. 5")
-    parser.add_argument("--attack-interval", default="u1000",
-                        help="intervalle hping3 borné, 1000 paquets/s par défaut")
+    parser.add_argument("--attack-rate", default="12M",
+                        help="débit UDP iperf3 d'attaque, au-dessus du goulot de 10 Mbit/s")
+    parser.add_argument("--flash-rate", default="8M",
+                        help="débit UDP iperf3 du pic bénin, sous le goulot")
     args = parser.parse_args()
     if os.geteuid() != 0:
         parser.error("Exécuter dans la VM Debian dédiée avec sudo")
@@ -45,15 +47,15 @@ def main():
               "--start", str(args.start), "--active", str(args.active)]
     scenarios = [
         ("S0_baseline", "none", "none", "hping3"),
-        ("S1_attaque_sans_protection", "none", "attack", "hping3"),
-        ("S2_qos_statique", "qos", "attack", "hping3"),
-        ("S3_detection_seuil", "threshold", "attack", "hping3"),
-        ("S4_detection_IA", "ml", "attack", "hping3"),
+        ("S1_attaque_sans_protection", "none", "attack", "iperf3"),
+        ("S2_qos_statique", "qos", "attack", "iperf3"),
+        ("S3_detection_seuil", "threshold", "attack", "iperf3"),
+        ("S4_detection_IA", "ml", "attack", "iperf3"),
         ("S5_pic_benin_seuil", "threshold", "flash", "iperf3"),
         ("S5_pic_benin_IA", "ml", "flash", "iperf3"),
     ]
     manifest = {"created_utc": datetime.now(timezone.utc).isoformat(),
-                "safety": "hping3 UDP privé et cadencé ; aucune cible hors Mininet",
+                "safety": "iperf3 UDP privé à débit fixé ; aucune cible hors Mininet",
                 "scenarios": []}
     for repetition in range(1, args.repetitions + 1):
         rotation = (repetition - 1) % len(scenarios)
@@ -62,8 +64,10 @@ def main():
             run_dir = args.out / f"{stamp}_{name}_r{repetition:02d}"
             argv = common + ["--mode", mode, "--kind", kind,
                              "--generator", generator, "--out", str(run_dir)]
-            if generator == "hping3":
-                argv += ["--hping-interval", args.attack_interval]
+            if kind == "attack":
+                argv += ["--load-rate", args.attack_rate]
+            elif kind == "flash":
+                argv += ["--load-rate", args.flash_rate]
             if mode == "ml":
                 argv += ["--model", str(args.model)]
             entry = {"name": name, "repetition": repetition,
