@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 import threading
 import time
 
@@ -172,8 +173,9 @@ def main():
             processes.append(proc)
             return proc
 
-        spawn(h3, 'server_voice.log', ['iperf3', '-s', '-p', '5201'])
-        spawn(h3, 'server_load.log', ['iperf3', '-s', '-p', '5202'])
+        # JSON server output is required for receiver-side UDP loss/jitter.
+        spawn(h3, 'server_voice.log', ['iperf3', '-s', '-J', '-p', '5201'])
+        spawn(h3, 'server_load.log', ['iperf3', '-s', '-J', '-p', '5202'])
         time.sleep(1)
         for proc in processes:
             if proc.poll() is not None:
@@ -350,7 +352,14 @@ def main():
         print('Essai termine :', args.out)
     finally:
         if sniffer is not None and sniffer.running:
-            sniffer.stop()
+            try:
+                sniffer.stop()
+            except Exception as error:
+                # Mininet may remove the namespace interface while Scapy is
+                # closing its capture socket. Continue stopping processes and
+                # the virtual network so a cleanup race cannot leak the lab.
+                print(f'Avertissement : arrêt de la capture Scapy : {error}',
+                      file=sys.stderr)
         for proc in processes:
             if proc.poll() is None:
                 proc.terminate()

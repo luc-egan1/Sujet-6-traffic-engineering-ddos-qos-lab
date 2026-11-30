@@ -8,7 +8,19 @@ Cette maquette compare la QoS de référence, le policing à seuil et le policin
 
 `h1` (VoIP UDP 64 kbit/s) et `h2` (source de surcharge) sont reliés à `s1`. La liaison `s1`–`h3` est le goulot `TCLink` limité à 10 Mbit/s. `run_lab.py` place le policing dynamique en entrée du port de `h2`, avant le goulot ; les mesures du flux voix sont prises à `h3`.
 
-Dans la VM Debian 13 dédiée, installer Mininet/Open vSwitch, `iperf3`, `hping3`, `iproute2`, `ethtool`, `tcpdump`, Python venv, puis Scapy, pandas, scikit-learn et joblib dans un venv. Vérifier les paquets avec `apt-cache policy mininet hping3 iperf3` avant l'installation.
+Dans la VM Debian 13 dédiée, installer les outils système et les dépendances Python. Le venv doit inclure les paquets système pour voir Mininet installé par APT ; `net-tools` fournit aussi `ifconfig`, requis par Mininet.
+
+```bash
+sudo apt update
+sudo apt install -y git mininet openvswitch-switch iperf3 hping3 iproute2 ethtool tcpdump net-tools python3-venv python3-pip
+python3 -m venv --system-site-packages .venv-lab
+source .venv-lab/bin/activate
+python -m pip install -r requirements.txt
+```
+
+Les commandes `run_lab.py` et `run_scenarios.py` doivent être lancées en root (ou avec `sudo` depuis un compte autorisé). Utiliser l'interpréteur du venv, par exemple `sudo .venv-lab/bin/python run_lab.py ...`, afin que Scapy soit disponible. Si `ifconfig` n'est pas trouvé dans une session root, exécuter `export PATH="/usr/sbin:/sbin:$PATH"`.
+
+Vérifier les paquets avec `apt-cache policy mininet hping3 iperf3` avant l'installation.
 
 Valider la topologie seule :
 
@@ -26,15 +38,15 @@ Les fenêtres locales ont une définition différente des statistiques complète
 Créer au moins six sessions d'apprentissage indépendantes (quatre avec surcharge hping3 et deux avec pic bénin), une session par commande et un dossier distinct par session. Chaque exécution fournit aussi une période inactive. `run_lab.py` écrit les caractéristiques et labels dans `windows.csv`.
 
 ```bash
-sudo python3 run_lab.py --mode none --kind attack --generator hping3 \
+sudo .venv-lab/bin/python run_lab.py --mode none --kind attack --generator hping3 \
   --out results/train/attaque_01
-sudo python3 run_lab.py --mode none --kind attack --generator hping3 \
+sudo .venv-lab/bin/python run_lab.py --mode none --kind attack --generator hping3 \
   --out results/train/attaque_02
-sudo python3 run_lab.py --mode none --kind flash --generator iperf3 \
+sudo .venv-lab/bin/python run_lab.py --mode none --kind flash --generator iperf3 \
   --out results/train/pic_benin_01
-sudo python3 run_lab.py --mode none --kind flash --generator iperf3 \
+sudo .venv-lab/bin/python run_lab.py --mode none --kind flash --generator iperf3 \
   --out results/train/pic_benin_02
-python3 train_windows.py --runs results/train \
+./.venv-lab/bin/python train_windows.py --runs results/train \
   --out models/traffic_windows.joblib --max-fpr 0.01
 ```
 
@@ -45,7 +57,7 @@ Le script sépare les données par dossier/session : entraînement, réglage de 
 Depuis un répertoire vierge pour les sorties, lancer la campagne dans la VM Linux dédiée :
 
 ```bash
-sudo python3 run_scenarios.py --model models/traffic_windows.joblib \
+sudo .venv-lab/bin/python run_scenarios.py --model models/traffic_windows.joblib \
   --out results/final_2026-12-11 --repetitions 5
 ```
 
