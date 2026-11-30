@@ -95,3 +95,13 @@ Chaque exécution crée `config.json`, `windows.csv`, `events.jsonl`, `voice.jso
 Calculer et publier séparément `t2−t0`, `t3−t0` et `t4−t0`. Si la voix reste dans les seuils pendant tout l'essai, t4 est non applicable car aucune dégradation n'a été observée ; si elle est dégradée sans série de récupération, consigner t4 non atteint. `t4` est estimé à partir des intervalles récepteur iperf3 et aligné sur l'origine monotone locale ; mentionner cette précision dans l'analyse. Les seuils de récupération sont des choix de protocole à figer avant les essais finaux, pas des seuils universels.
 
 Faire cinq répétitions par scénario dans un ordre alterné si le temps le permet. Conserver les fichiers bruts. Après chaque essai, vérifier les processus, exécuter `sudo mn -c`, puis redémarrer la topologie pour éviter les règles ou états résiduels.
+
+## Préparer les tableaux du rapport
+
+Après les essais, créer une ligne par dossier de résultats avec les métriques reçues par la voix, le débit de surcharge capturé, les RTT et les délais t0–t4 :
+
+```bash
+./.venv-lab/bin/python summarize_results.py results/final --out results/synthese.csv
+```
+
+Le CSV conserve aussi les essais incomplets, marqués par `complete` et `valid_for_comparison`. Vérifier ces colonnes avant de calculer des moyennes ou de tracer les scénarios. Les résultats bruts restent la référence ; ne pas inclure `results/` dans GitHub.
