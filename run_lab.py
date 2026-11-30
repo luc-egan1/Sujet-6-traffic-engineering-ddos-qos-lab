@@ -191,8 +191,11 @@ def main():
                         first_load_packet[0] = time.monotonic()
                     window.add(int(pkt[IP].len), pkt[IP].src, int(pkt[UDP].sport))
 
-        # Capture au départ de h2, avant policing ; ceci n'est pas un export NetFlow.
-        sniffer = AsyncSniffer(iface='h2-eth0', filter=f'udp and dst port {load_port}',
+        # Capture à l'entrée du switch depuis h2, avant policing. Les interfaces
+        # des hôtes Mininet sont dans leurs namespaces et ne sont pas visibles
+        # depuis le processus principal ; le port du switch reste dans le namespace root.
+        # Ceci n'est pas un export NetFlow.
+        sniffer = AsyncSniffer(iface='s1-eth2', filter=f'udp and dst port {load_port}',
                                prn=packet, store=False)
         sniffer.start()
         time.sleep(.3)

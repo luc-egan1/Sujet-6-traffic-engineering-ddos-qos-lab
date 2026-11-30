@@ -78,7 +78,7 @@ Chaque exécution crée `config.json`, `windows.csv`, `events.jsonl`, `voice.jso
 
 | Repère | Événement observé |
 |---|---|
-| t0 | Premier paquet de surcharge capturé à la sortie de h2 |
+| t0 | Premier paquet de surcharge capturé à l'entrée du switch depuis h2 (`s1-eth2`), avant policing |
 | t1 | Première fenêtre disponible au collecteur |
 | t2 | Première décision positive du seuil ou du modèle après confirmation |
 | t3 | Retour réussi de l'installation de la règle de policing par `tc` |
