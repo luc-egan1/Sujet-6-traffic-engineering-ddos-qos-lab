@@ -104,4 +104,4 @@ Après les essais, créer une ligne par dossier de résultats avec les métrique
 ./.venv-lab/bin/python summarize_results.py results/final --out results/synthese.csv
 ```
 
-Le CSV conserve aussi les essais incomplets, marqués par `complete` et `valid_for_comparison`. Vérifier ces colonnes avant de calculer des moyennes ou de tracer les scénarios. Les résultats bruts restent la référence ; ne pas inclure `results/` dans GitHub.
+Le CSV conserve aussi les essais incomplets et les charges d’attaque insuffisantes. Vérifier `complete`, `valid_for_comparison` et `validity_note` avant de calculer des moyennes ou de tracer les scénarios. Un essai `attack` n’est comparable que si le débit capturé dépasse le goulot de 10 Mbit/s. Les résultats bruts restent la référence ; ne pas inclure `results/` dans GitHub.

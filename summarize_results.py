@@ -13,7 +13,7 @@ FIELDS = [
     "generator", "load_rate", "duration_s", "voice_rx_bitrate_bps",
     "voice_rx_packets", "voice_rx_lost_packets", "voice_rx_loss_pct",
     "voice_rx_jitter_ms", "rtt_avg_ms", "peak_active_pps",
-    "peak_active_bps", "t0_s", "t1_s", "t2_s", "t3_s", "t4_s",
+    "peak_active_bps", "validity_note", "t0_s", "t1_s", "t2_s", "t3_s", "t4_s",
     "t2_minus_t0_s", "t3_minus_t0_s", "t4_minus_t0_s", "t4_status",
 ]
 
@@ -109,7 +109,18 @@ def summarize(run_dir):
                           for name in ("t0", "t1", "t2", "t3", "t4"))
     kind = config.get("kind", "")
     complete = "measurement_end" in events
-    valid = complete and bool(rx) and (kind == "none" or t0 is not None)
+    peak_active_bps = max((item[1] for item in active), default=None)
+    if not complete:
+        validity_note = "incomplete_run"
+    elif not rx:
+        validity_note = "missing_receiver_summary"
+    elif kind != "none" and t0 is None:
+        validity_note = "load_not_captured"
+    elif kind == "attack" and (peak_active_bps is None or peak_active_bps <= 10_000_000):
+        validity_note = "attack_not_above_10mbit_bottleneck"
+    else:
+        validity_note = "ok"
+    valid = validity_note == "ok"
     t4_status = next((event for event in events if event.startswith("t4_")), "")
     if not t4_status and complete:
         t4_status = "not_recorded"
@@ -129,7 +140,8 @@ def summarize(run_dir):
         "voice_rx_jitter_ms": rx.get("jitter_ms"),
         "rtt_avg_ms": read_rtt_average(run_dir / "ping.log"),
         "peak_active_pps": max((item[0] for item in active), default=None),
-        "peak_active_bps": max((item[1] for item in active), default=None),
+        "peak_active_bps": peak_active_bps,
+        "validity_note": validity_note,
         "t0_s": t0,
         "t1_s": t1,
         "t2_s": t2,
